@@ -5,6 +5,7 @@ import DeviceCatalog from './components/DeviceCatalog.jsx'
 import SessionForm from './components/SessionForm.jsx'
 import SessionList from './components/SessionList.jsx'
 import SegmentAnalyzer from './components/SegmentAnalyzer.jsx'
+import Overview from './components/Overview.jsx'
 
 const DEMO_SESSIONS = [
   {
@@ -33,7 +34,7 @@ export default function App() {
     }
     return load(KEYS.sessions, [])
   })
-  const [tab, setTab] = useState('sessions')
+  const [tab, setTab] = useState('overview')
   const [analyses, setAnalyses] = useState(() => load(KEYS.analyses, []))
   const [editing, setEditing] = useState(null)
   const [preselect, setPreselect] = useState(null)
@@ -103,29 +104,32 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="header">
+      <header className="topbar">
         <div className="brand">
-          <img src="/logo.png" alt="" width="46" height="41" />
+          <img src="/logo.png" alt="" width="42" height="37" />
           <div>
             <h1>Lorenzini <span>NeuroLog</span></h1>
-            <p>Sensing the brain&apos;s faintest signals — EEG session manager</p>
+            <p>Sensing the brain&apos;s faintest signals</p>
           </div>
         </div>
-        <div className="stats">
-          <div><strong>{stats.count}</strong><span>sessions</span></div>
-          <div><strong>{stats.participants}</strong><span>participants</span></div>
-          <div><strong>{stats.minutes}</strong><span>minutes recorded</span></div>
-        </div>
+        <nav className="main-tabs">
+          <button className={tab === 'overview' ? 'tab on' : 'tab'} onClick={() => setTab('overview')}>Overview</button>
+          <button className={tab === 'analyzer' ? 'tab on' : 'tab'} onClick={() => setTab('analyzer')}>Segment Analyzer</button>
+          <button className={tab === 'sessions' ? 'tab on' : 'tab'} onClick={() => setTab('sessions')}>Sessions</button>
+        </nav>
       </header>
 
-      <nav className="main-tabs">
-        <button className={tab === 'sessions' ? 'tab on' : 'tab'} onClick={() => setTab('sessions')}>Sessions</button>
-        <button className={tab === 'analyzer' ? 'tab on' : 'tab'} onClick={() => setTab('analyzer')}>Segment Analyzer</button>
-      </nav>
+      {tab === 'overview' && <Overview onTry={() => { setTab('analyzer'); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}
 
       {tab === 'analyzer' && <SegmentAnalyzer analyses={analyses} onSave={saveAnalysis} onDelete={deleteAnalysis} />}
 
       {tab === 'sessions' && (
+      <>
+      <div className="stats" style={{ marginBottom: 16 }}>
+        <div><strong>{stats.count}</strong><span>sessions</span></div>
+        <div><strong>{stats.participants}</strong><span>participants</span></div>
+        <div><strong>{stats.minutes}</strong><span>minutes</span></div>
+      </div>
       <main className="grid">
         <section className="col">
           <SessionForm
@@ -150,11 +154,13 @@ export default function App() {
           />
         </section>
       </main>
+      </>
       )}
 
       <footer className="footer">
         Device data: U.S. FDA <a href="https://open.fda.gov/" target="_blank" rel="noreferrer">openFDA</a> (unvalidated).
-        Research &amp; education prototype — not a medical device, not for diagnosis.
+        Research &amp; education prototype — not a medical device, not for diagnosis.<br />
+        Built by Belkıs Bayram · Software Persona AI Program, 2026
       </footer>
     </div>
   )
