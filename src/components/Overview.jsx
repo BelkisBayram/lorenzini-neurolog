@@ -7,6 +7,39 @@ const STEPS = [
   { n: 4, title: 'Tell the story', text: 'A one-week content plan that explains the project in plain words, with no medical claims.', tag: 'AI content' },
 ]
 
+function HeroArt() {
+  const rows = 8
+  const traces = Array.from({ length: rows }, (_, r) => {
+    let d = ''
+    for (let x = 0; x <= 640; x += 8) {
+      const amp = r === 3 || r === 4 ? 9 : 4
+      const y = 22 + r * 26 + Math.sin(x * (0.05 + r * 0.007) + r) * amp + Math.sin(x * 0.19 + r * 2) * (amp / 3)
+      d += (x === 0 ? 'M' : 'L') + x + ' ' + y.toFixed(1) + ' '
+    }
+    return d
+  })
+  return (
+    <div className="signal-card" aria-hidden="true">
+      <div className="sc-head">
+        <span className="dot" /> <span>EEG · illustration</span>
+        <img src="/favicon.png" alt="" />
+      </div>
+      <div className="sc-body">
+        <svg viewBox="0 0 320 220" preserveAspectRatio="none">
+          <rect x="120" y="0" width="90" height="220" className="sc-window" />
+          <g className="sc-scroll">
+            {traces.map((d, i) => <path key={i} d={d} className={i === 3 || i === 4 ? 'tr hot' : 'tr'} />)}
+          </g>
+        </svg>
+      </div>
+      <div className="sc-foot">
+        <span className="chip">Model reads the window</span>
+        <span className="conf">runs in your browser</span>
+      </div>
+    </div>
+  )
+}
+
 export default function Overview({ onTry }) {
   const rand = Math.round(RANDOM_SPLIT_ACCURACY * 100)
   const held = Math.round(HELD_OUT_ACCURACY * 100)
@@ -29,7 +62,7 @@ export default function Overview({ onTry }) {
             <path d="M0 23 C40 23 50 23 70 23 S95 5 105 23 S125 40 140 23 S160 23 200 23 C230 23 240 4 255 23 S270 44 290 23 S330 23 360 23 C390 23 400 10 415 23 S440 36 455 23 S520 23 600 23" />
           </svg>
         </div>
-        <div className="hero-art"><img src="/logo.png" alt="Lorenzini fin and spiral logo" /></div>
+        <div className="hero-art"><HeroArt /></div>
       </section>
 
       <section className="metrics">
