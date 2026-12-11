@@ -5,20 +5,27 @@ import DeviceCatalog from './components/DeviceCatalog.jsx'
 import SessionForm from './components/SessionForm.jsx'
 import SessionList from './components/SessionList.jsx'
 import SegmentAnalyzer from './components/SegmentAnalyzer.jsx'
-import Overview from './components/Overview.jsx'
+import Participants from './components/Participants.jsx'
+import Schedule from './components/Schedule.jsx'
+import Home from './components/Home.jsx'
+
+const dayOffset = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
+const FDA_EEG = { deviceCode: 'GWQ', deviceName: 'Full-Montage Standard Electroencephalograph' }
 
 const DEMO_SESSIONS = [
-  {
-    participant: 'P-001', deviceCode: 'GWQ', deviceName: 'Full-Montage Standard Electroencephalograph',
-    channels: 32, task: 'N-back (working memory)', duration: 25, date: '2026-11-20',
-    status: 'Reviewed', notes: 'Clean frontal channels; strong theta during 2-back.',
-  },
-  {
-    participant: 'P-002', deviceCode: 'GWQ', deviceName: 'Full-Montage Standard Electroencephalograph',
-    channels: 32, task: 'Go/No-Go (inhibition)', duration: 18, date: '2026-11-24',
-    status: 'Recorded', notes: 'Re-gel Fp1 next time.',
-  },
+  { participant: 'P-001', ...FDA_EEG, channels: 32, task: 'N-back (working memory)', duration: 25, date: dayOffset(-6), time: '10:00', status: 'Reviewed', notes: 'Clean frontal channels; strong theta during 2-back.' },
+  { participant: 'P-002', ...FDA_EEG, channels: 32, task: 'Go/No-Go (inhibition)', duration: 18, date: dayOffset(-3), time: '14:30', status: 'Recorded', notes: 'Re-gel Fp1 next time.' },
+  { participant: 'P-003', ...FDA_EEG, channels: 19, task: 'Resting state (eyes closed)', duration: 20, date: dayOffset(1), time: '09:30', status: 'Planned', notes: '' },
+  { participant: 'P-001', ...FDA_EEG, channels: 32, task: 'Stroop (cognitive control)', duration: 20, date: dayOffset(3), time: '11:00', status: 'Planned', notes: 'Follow-up session.' },
 ].map((s, i) => ({ ...s, id: `demo-${i + 1}`, createdAt: Date.now() - i * 1000 }))
+
+const DEMO_PARTICIPANTS = [
+  { code: 'P-001', ageGroup: '26–40', group: 'Epilepsy cohort', consent: 'Signed', notes: 'Prefers morning sessions.' },
+  { code: 'P-002', ageGroup: '18–25', group: 'Control', consent: 'Signed', notes: '' },
+  { code: 'P-003', ageGroup: '41–60', group: 'Epilepsy cohort', consent: 'Pending', notes: 'Consent form to be signed before first recording.' },
+].map((p, i) => ({ ...p, id: `demo-p${i + 1}` }))
+
+const TABS = [['home', 'Home'], ['participants', 'Participants'], ['schedule', 'Schedule'], ['sessions', 'Sessions'], ['signals', 'Signal analysis'], ['devices', 'Devices']]
 
 export default function App() {
   const cache = load(KEYS.devices, null)
@@ -26,141 +33,107 @@ export default function App() {
   const [fetchedAt, setFetchedAt] = useState(cache?.fetchedAt ?? null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [tab, setTab] = useState('home')
 
   const [sessions, setSessions] = useState(() => {
-    if (!load(KEYS.seeded, false)) {
-      save(KEYS.seeded, true)
-      return DEMO_SESSIONS
-    }
+    if (!load(KEYS.seeded, false)) { save(KEYS.seeded, true); return DEMO_SESSIONS }
     return load(KEYS.sessions, [])
   })
-  const [tab, setTab] = useState('overview')
+  const [participants, setParticipants] = useState(() => {
+    if (!load(KEYS.pseeded, false)) { save(KEYS.pseeded, true); return DEMO_PARTICIPANTS }
+    return load(KEYS.participants, [])
+  })
   const [analyses, setAnalyses] = useState(() => load(KEYS.analyses, []))
   const [editing, setEditing] = useState(null)
   const [preselect, setPreselect] = useState(null)
   const [formKey, setFormKey] = useState(0)
 
-  // READ: remote list -> LocalStorage -> screen
   async function refreshDevices() {
-    setLoading(true)
-    setError('')
+    setLoading(true); setError('')
     try {
       const items = await fetchNeuroDevices()
       const at = new Date().toISOString()
-      setDevices(items)
-      setFetchedAt(at)
-      save(KEYS.devices, { items, fetchedAt: at })
+      setDevices(items); setFetchedAt(at); save(KEYS.devices, { items, fetchedAt: at })
     } catch (e) {
       setError(`Could not reach openFDA (${e.message}). Showing cached data if available.`)
-    } finally {
-      setLoading(false)
-    }
+    } finally { setLoading(false) }
   }
 
-  useEffect(() => {
-    if (!cache) refreshDevices()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!cache) refreshDevices() // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
   useEffect(() => save(KEYS.sessions, sessions), [sessions])
+  useEffect(() => save(KEYS.participants, participants), [participants])
   useEffect(() => save(KEYS.analyses, analyses), [analyses])
 
-  // CREATE + UPDATE
+  function go(t) { setTab(t); window.scrollTo({ top: 0, behavior: 'smooth' }) }
+
   function handleSubmit(data) {
     if (editing) {
-      setSessions((list) => list.map((s) => (s.id === editing.id ? { ...s, ...data, updatedAt: Date.now() } : s)))
+      setSessions((l) => l.map((s) => (s.id === editing.id ? { ...s, ...data, updatedAt: Date.now() } : s)))
       setEditing(null)
     } else {
-      setSessions((list) => [{ ...data, id: crypto.randomUUID(), createdAt: Date.now() }, ...list])
+      setSessions((l) => [{ ...data, id: crypto.randomUUID(), createdAt: Date.now() }, ...l])
     }
-    setPreselect(null)
-    setFormKey((k) => k + 1) // reset the form
+    setPreselect(null); setFormKey((k) => k + 1)
   }
+  function handleDelete(id) { setSessions((l) => l.filter((s) => s.id !== id)); if (editing?.id === id) setEditing(null) }
+  function markRecorded(id) { setSessions((l) => l.map((s) => (s.id === id ? { ...s, status: 'Recorded' } : s))) }
+  function pickDevice(device) { setEditing(null); setPreselect(device); go('sessions') }
 
-  function saveAnalysis(a) {
-    setAnalyses((list) => [{ ...a, id: crypto.randomUUID(), createdAt: Date.now() }, ...list])
+  function saveParticipant(p, id) {
+    if (id) setParticipants((l) => l.map((x) => (x.id === id ? { ...x, ...p } : x)))
+    else setParticipants((l) => [{ ...p, id: crypto.randomUUID() }, ...l])
   }
-  function deleteAnalysis(id) {
-    setAnalyses((list) => list.filter((a) => a.id !== id))
-  }
+  function deleteParticipant(id) { setParticipants((l) => l.filter((p) => p.id !== id)) }
+  function saveAnalysis(a) { setAnalyses((l) => [{ ...a, id: crypto.randomUUID(), createdAt: Date.now() }, ...l]) }
+  function deleteAnalysis(id) { setAnalyses((l) => l.filter((a) => a.id !== id)) }
 
-  // DELETE
-  function handleDelete(id) {
-    setSessions((list) => list.filter((s) => s.id !== id))
-    if (editing?.id === id) setEditing(null)
-  }
-
-  function pickDevice(device) {
-    setEditing(null)
-    setPreselect(device)
-    document.getElementById('session-form')?.scrollIntoView({ behavior: 'smooth' })
-  }
-
-  const stats = useMemo(() => {
-    const minutes = sessions.reduce((sum, s) => sum + Number(s.duration || 0), 0)
-    const participants = new Set(sessions.map((s) => s.participant.trim().toUpperCase())).size
-    return { count: sessions.length, minutes, participants }
-  }, [sessions])
+  const today = new Date().toISOString().slice(0, 10)
+  const nextSessions = useMemo(() => sessions
+    .filter((s) => s.status === 'Planned' && s.date >= today)
+    .sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? ''))).slice(0, 4), [sessions, today])
+  const stats = useMemo(() => ({
+    participants: participants.length,
+    upcoming: sessions.filter((s) => s.status === 'Planned' && s.date >= today).length,
+    recorded: sessions.filter((s) => s.status !== 'Planned').reduce((a, s) => a + Number(s.duration || 0), 0),
+    analyses: analyses.length,
+  }), [participants, sessions, analyses, today])
 
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand">
+        <button className="brand plain" onClick={() => go('home')}>
           <img src="/logo.png" alt="" width="42" height="37" />
-          <div>
-            <h1>Lorenzini <span>NeuroLog</span></h1>
-            <p>Sensing the brain&apos;s faintest signals</p>
-          </div>
-        </div>
+          <div><h1>Lorenzini <span>NeuroLog</span></h1><p>EEG research workspace</p></div>
+        </button>
         <nav className="main-tabs">
-          <button className={tab === 'overview' ? 'tab on' : 'tab'} onClick={() => setTab('overview')}>Overview</button>
-          <button className={tab === 'analyzer' ? 'tab on' : 'tab'} onClick={() => setTab('analyzer')}>Segment Analyzer</button>
-          <button className={tab === 'sessions' ? 'tab on' : 'tab'} onClick={() => setTab('sessions')}>Sessions</button>
+          {TABS.map(([k, label]) => <button key={k} className={tab === k ? 'tab on' : 'tab'} onClick={() => go(k)}>{label}</button>)}
         </nav>
       </header>
 
-      {tab === 'overview' && <Overview onTry={() => { setTab('analyzer'); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />}
-
-      {tab === 'analyzer' && <SegmentAnalyzer analyses={analyses} onSave={saveAnalysis} onDelete={deleteAnalysis} />}
-
+      {tab === 'home' && <Home stats={stats} nextSessions={nextSessions} go={go} />}
+      {tab === 'participants' && <Participants participants={participants} sessions={sessions} onSave={saveParticipant} onDelete={deleteParticipant} />}
+      {tab === 'schedule' && <Schedule sessions={sessions} onMarkRecorded={markRecorded} onNew={() => { setEditing(null); go('sessions') }} />}
+      {tab === 'signals' && <SegmentAnalyzer analyses={analyses} onSave={saveAnalysis} onDelete={deleteAnalysis} />}
+      {tab === 'devices' && (
+        <DeviceCatalog devices={devices} fetchedAt={fetchedAt} loading={loading} error={error} onRefresh={refreshDevices} onUse={pickDevice} />
+      )}
       {tab === 'sessions' && (
-      <>
-      <div className="stats" style={{ marginBottom: 16 }}>
-        <div><strong>{stats.count}</strong><span>sessions</span></div>
-        <div><strong>{stats.participants}</strong><span>participants</span></div>
-        <div><strong>{stats.minutes}</strong><span>minutes</span></div>
-      </div>
-      <main className="grid">
-        <section className="col">
-          <SessionForm
-            key={editing?.id ?? preselect?.code ?? `new-${formKey}`}
-            devices={devices}
-            initial={editing}
-            preselect={preselect}
-            onSubmit={handleSubmit}
-            onCancel={() => { setEditing(null); setPreselect(null) }}
-          />
-          <SessionList sessions={sessions} editingId={editing?.id} onEdit={setEditing} onDelete={handleDelete} />
-        </section>
-
-        <section className="col">
-          <DeviceCatalog
-            devices={devices}
-            fetchedAt={fetchedAt}
-            loading={loading}
-            error={error}
-            onRefresh={refreshDevices}
-            onUse={pickDevice}
-          />
-        </section>
-      </main>
-      </>
+        <main className="grid">
+          <section className="col">
+            <SessionForm key={editing?.id ?? preselect?.code ?? `new-${formKey}`} devices={devices} participants={participants}
+              initial={editing} preselect={preselect} onSubmit={handleSubmit} onCancel={() => { setEditing(null); setPreselect(null) }} />
+          </section>
+          <section className="col">
+            <SessionList sessions={sessions} editingId={editing?.id} onEdit={setEditing} onDelete={handleDelete} />
+          </section>
+        </main>
       )}
 
       <footer className="footer">
         Device data: U.S. FDA <a href="https://open.fda.gov/" target="_blank" rel="noreferrer">openFDA</a> (unvalidated).
         Research &amp; education prototype — not a medical device, not for diagnosis.<br />
-        Built by Belkıs Bayram · Software Persona AI Program, 2026
+        © 2026 Belkıs Bayram · Lorenzini
       </footer>
     </div>
   )

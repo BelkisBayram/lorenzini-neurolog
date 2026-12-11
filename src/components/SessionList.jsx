@@ -27,7 +27,7 @@ export default function SessionList({ sessions, editingId, onEdit, onDelete }) {
             </div>
             <div className="s-task">{s.task}</div>
             <div className="meta">
-              {s.date} · {s.channels} ch · {s.duration} min · <span title={s.deviceName}>{s.deviceCode}</span>
+              {s.date}{s.time ? ` ${s.time}` : ''} · {s.channels} ch · {s.duration} min · <span title={s.deviceName}>{s.deviceCode}</span>
             </div>
             {s.notes && <p className="notes">{s.notes}</p>}
             <div className="actions">

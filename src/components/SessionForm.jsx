@@ -14,7 +14,7 @@ export const STATUSES = ['Planned', 'Recorded', 'Reviewed']
 
 const today = () => new Date().toISOString().slice(0, 10)
 
-export default function SessionForm({ devices, initial, preselect, onSubmit, onCancel }) {
+export default function SessionForm({ devices, participants = [], initial, preselect, onSubmit, onCancel }) {
   const [form, setForm] = useState(
     initial ?? {
       participant: '',
@@ -23,6 +23,7 @@ export default function SessionForm({ devices, initial, preselect, onSubmit, onC
       task: TASKS[0],
       duration: 20,
       date: today(),
+      time: '10:00',
       status: 'Planned',
       notes: '',
     },
@@ -59,10 +60,14 @@ export default function SessionForm({ devices, initial, preselect, onSubmit, onC
 
       <div className="row">
         <label>Participant code
-          <input value={form.participant} onChange={set('participant')} placeholder="P-003" />
+          <input list="participant-codes" value={form.participant} onChange={set('participant')} placeholder="P-003" />
+          <datalist id="participant-codes">{participants.map((p) => <option key={p.id} value={p.code} />)}</datalist>
         </label>
         <label>Date
           <input type="date" value={form.date} onChange={set('date')} />
+        </label>
+        <label>Time
+          <input type="time" value={form.time ?? ''} onChange={set('time')} />
         </label>
       </div>
 
