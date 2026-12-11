@@ -1,48 +1,46 @@
-# Lorenzini · NeuroLog
+# Lorenzini NeuroLog
 
-> *Sharks sense the faintest electric fields through their ampullae of Lorenzini. EEG listens to the brain's faintest signals.*
+**EEG research workspace** — participants, scheduling, recording sessions and in-browser signal analysis in one place.
 
-NeuroLog is a small React app for managing EEG recording sessions — the first building block of **Lorenzini**, a neurotechnology project focused on brain signals and executive functions.
+Live demo: https://lorenzi.netlify.app
 
-![screenshot](screenshot.png)
+> Named after the *ampullae of Lorenzini*, the organs that let sharks sense the faintest electric fields.
+> Lorenzini listens to the brain's microvolt signals in the same spirit.
 
-## Features
-- **Remote API:** pulls every FDA-classified neurology device type from [openFDA](https://open.fda.gov/apis/device/classification/) (no API key), filterable to diagnostic devices (21 CFR 882.1xxx: EEG, electrodes, evoked response…).
-- **LocalStorage cache:** the device list and all sessions are kept in the browser and survive page refreshes.
-- **Full CRUD on recording sessions:** anonymous participant code, device, cognitive task (N-back, Stroop, Go/No-Go…), channel count, duration, status, notes.
-- Status filters and live stats (sessions, participants, minutes recorded).
+## Modules
 
-## Tech stack
-React 19 · Vite · plain CSS · openFDA REST API · LocalStorage · Netlify
+| Module | What it does |
+|---|---|
+| **Participants** | Register participants with pseudonymous codes, age group, study group and consent status (create, edit, delete, search). |
+| **Schedule** | Seven-day overview, upcoming recordings by date, overdue sessions, pre-session checklist. |
+| **Sessions** | Log each EEG recording: participant, date and time, device, task, channels, duration, status, notes. |
+| **Signal analysis** | A small neural network (16-64-32-4, ~28 KB) classifies EEG segments into four classes directly in the browser. Results can be saved with a note. |
+| **Devices** | Neurology device types from the U.S. FDA classification database (openFDA), cached locally. |
+
+## Privacy
+
+- No names or contact details are stored — only pseudonymous codes.
+- No backend: all data stays in the browser's LocalStorage.
+
+## Signal model
+
+Trained on the public BEED dataset (Bangalore EEG Epilepsy Dataset, UCI Machine Learning Repository, CC BY 4.0,
+https://doi.org/10.24432/C5K33B). About 96% accuracy on a random split and about 79% on held-out blocks.
+The dataset has no patient IDs, so results are not patient-wise.
 
 ## Run locally
+
 ```bash
 npm install
 npm run dev
 ```
-Open http://localhost:5173
 
-## Deploy
-Connected to Netlify via GitHub (`netlify.toml` sets build command `npm run build` and publish folder `dist`).
+Deploy: Netlify builds with `npm run build` and publishes `dist` (see `netlify.toml`).
 
 ## Disclaimer
-Research & education prototype. Not a medical device and not intended for diagnosis. openFDA data is unvalidated.
+
+Research and education prototype. **Not a medical device**; not for diagnosis or treatment.
 
 ---
-Built by Belkıs Bayram — Electrical & Electronics Engineering, Istanbul Kültür University.
 
-
-## Week 3 addition — Segment Analyzer (web + AI)
-
-A second tab runs the small neural network from the Week 2 project (16-64-32-4 MLP, trained on the
-BEED EEG dataset) **in the browser**. No server and no API key are needed: the weights are in
-`src/model/mlp.json` (about 28 KB) and the forward pass is plain JavaScript in `src/lib/mlp.js`.
-
-- **Read:** choose a held-out EEG segment (`src/model/samples.json`), see the 16 channel values and the four class probabilities.
-- **Create:** save an analysis with an optional note.
-- **Delete:** remove a saved analysis. Saved analyses persist in LocalStorage.
-- Honest accuracy: ~96% on a random split, ~79% on held-out blocks (data has no patient IDs; see the Week 2 report).
-
-> Research & education prototype — not a medical device, not for diagnosis.
-
-Data: BEED, UCI Machine Learning Repository, CC BY 4.0, https://doi.org/10.24432/C5K33B
+Developed by **Belkıs Bayram**. AI tools (Claude) were used as a coding and writing assistant.
