@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import samples from '../model/samples.json'
 import { predict, CLASSES, HELD_OUT_ACCURACY, RANDOM_SPLIT_ACCURACY } from '../lib/mlp.js'
 
-const COLORS = ['#2ec4a6', '#f87171', '#f2c14e', '#818cf8']
+const COLORS = ['var(--teal)', 'var(--red)', 'var(--amber)', 'var(--bar-neg)']
 
 function ChannelChart({ values }) {
   const w = 420, h = 120, pad = 8
@@ -10,12 +10,12 @@ function ChannelChart({ values }) {
   const bw = (w - pad * 2) / values.length
   return (
     <svg viewBox={`0 0 ${w} ${h}`} className="chart" role="img" aria-label="16 EEG channel values">
-      <line x1={pad} x2={w - pad} y1={h / 2} y2={h / 2} stroke="#1f3d57" />
+      <line x1={pad} x2={w - pad} y1={h / 2} y2={h / 2} />
       {values.map((v, i) => {
         const bh = (Math.abs(v) / max) * (h / 2 - 6)
         return (
           <rect key={i} x={pad + i * bw + 2} y={v >= 0 ? h / 2 - bh : h / 2} width={bw - 4} height={Math.max(bh, 1)}
-            rx="2" fill={v >= 0 ? '#2ec4a6' : '#38bdf8'} opacity="0.9" />
+            rx="2" className={v >= 0 ? 'pos' : 'neg'} />
         )
       })}
     </svg>

@@ -1,3 +1,4 @@
+import { IconSun, IconMoon, IconPause } from './components/Icons.jsx'
 import { useEffect, useMemo, useState } from 'react'
 import { fetchNeuroDevices } from './api.js'
 import { KEYS, load, save } from './storage.js'
@@ -28,6 +29,18 @@ const DEMO_PARTICIPANTS = [
 const TABS = [['home', 'Home'], ['participants', 'Participants'], ['schedule', 'Schedule'], ['sessions', 'Sessions'], ['signals', 'Signal analysis'], ['devices', 'Devices']]
 
 export default function App() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || 'dark')
+  const [motion, setMotion] = useState(() => document.documentElement.dataset.motion || 'full')
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    try { localStorage.setItem('lorenzini.theme', theme) } catch { /* storage blocked */ }
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#142B3A' : '#F5F8F7')
+  }, [theme])
+  useEffect(() => {
+    document.documentElement.dataset.motion = motion
+    try { localStorage.setItem('lorenzini.motion', motion) } catch { /* storage blocked */ }
+  }, [motion])
+
   const cache = load(KEYS.devices, null)
   const [devices, setDevices] = useState(cache?.items ?? [])
   const [fetchedAt, setFetchedAt] = useState(cache?.fetchedAt ?? null)
@@ -106,9 +119,19 @@ export default function App() {
           <img src="/logo.png" alt="" width="42" height="37" />
           <div><h1>Lorenzini <span>NeuroLog</span></h1><p>EEG research workspace</p></div>
         </button>
-        <nav className="main-tabs">
-          {TABS.map(([k, label]) => <button key={k} className={tab === k ? 'tab on' : 'tab'} onClick={() => go(k)}>{label}</button>)}
-        </nav>
+        <div className="top-right">
+          <nav className="main-tabs" aria-label="Main">
+            {TABS.map(([k, label]) => <button key={k} className={tab === k ? 'tab on' : 'tab'} aria-current={tab === k ? 'page' : undefined} onClick={() => go(k)}>{label}</button>)}
+          </nav>
+          <div className="a11y">
+            <button type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
+              {theme === 'dark' ? <IconSun /> : <IconMoon />}<span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+            </button>
+            <button type="button" aria-pressed={motion === 'reduce'} onClick={() => setMotion(motion === 'reduce' ? 'full' : 'reduce')}>
+              <IconPause /><span>Reduce motion</span>
+            </button>
+          </div>
+        </div>
       </header>
 
       {tab === 'home' && <Home stats={stats} nextSessions={nextSessions} go={go} />}

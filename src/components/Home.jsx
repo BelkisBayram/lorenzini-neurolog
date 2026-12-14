@@ -1,3 +1,4 @@
+import { IconUser, IconCalendar, IconSession, IconWave, IconDevice, IconLock } from './Icons.jsx'
 function SignalCard() {
   const traces = Array.from({ length: 8 }, (_, r) => {
     let d = ''
@@ -23,12 +24,12 @@ function SignalCard() {
 }
 
 const FEATURES = [
-  { tab: 'participants', icon: '👤', title: 'Participant registry', text: 'Pseudonymous codes, study groups and consent status in one list.' },
-  { tab: 'schedule', icon: '🗓️', title: 'Scheduling', text: 'Book recordings, see the week at a glance, catch overdue sessions.' },
-  { tab: 'sessions', icon: '🧠', title: 'Recording sessions', text: 'Device, task, channels, duration and notes for every EEG session.' },
-  { tab: 'signals', icon: '〰️', title: 'Signal analysis', text: 'A small neural network classifies EEG segments right in the browser.' },
-  { tab: 'devices', icon: '🔌', title: 'Device catalog', text: 'Neurology device types from the U.S. FDA classification database.' },
-  { tab: null, icon: '🔒', title: 'Privacy first', text: 'No names, no server. Data stays on this device unless you export it.' },
+  { tab: 'participants', icon: <IconUser />, title: 'Participant registry', text: 'Pseudonymous codes, study groups and consent status in one list.' },
+  { tab: 'schedule', icon: <IconCalendar />, title: 'Scheduling', text: 'Book recordings, see the week at a glance, catch overdue sessions.' },
+  { tab: 'sessions', icon: <IconSession />, title: 'Recording sessions', text: 'Device, task, channels, duration and notes for every EEG session.' },
+  { tab: 'signals', icon: <IconWave />, title: 'Signal analysis', text: 'A small neural network classifies EEG segments right in the browser.' },
+  { tab: 'devices', icon: <IconDevice />, title: 'Device catalog', text: 'Neurology device types from the U.S. FDA classification database.' },
+  { tab: null, icon: <IconLock />, title: 'Privacy first', text: 'No names, no server. Data stays on this device unless you export it.' },
 ]
 
 export default function Home({ stats, nextSessions, go }) {
@@ -83,7 +84,7 @@ export default function Home({ stats, nextSessions, go }) {
       <section className="features">
         {FEATURES.map((f) => (
           <button key={f.title} className="feature" onClick={() => f.tab && go(f.tab)} disabled={!f.tab}>
-            <span className="ficon">{f.icon}</span><h3>{f.title}</h3><p>{f.text}</p>
+            <span className="ficon" aria-hidden="true">{f.icon}</span><h3>{f.title}</h3><p>{f.text}</p>
           </button>
         ))}
       </section>
